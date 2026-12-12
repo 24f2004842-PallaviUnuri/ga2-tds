@@ -1,0 +1,15 @@
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# Browser profile and login information
+browser_profile/
+
+# Captured assessment data and personal information
+captured_questions/
+
+# Local configuration
+*.log
