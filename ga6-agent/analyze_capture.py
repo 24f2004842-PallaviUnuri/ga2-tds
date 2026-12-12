@@ -14,44 +14,61 @@ def analyze_question(json_file):
     with open(json_file, "r", encoding="utf-8") as f:
         data = json.load(f)
 
+    page_text = data.get("body_text", "")
+
+    # Focus only on Question 2
+    question_marker = "The chart without a CSV"
+
+    if question_marker not in page_text:
+        print("Chart question not found in captured page.")
+        return
+
+    question_text = page_text.split(question_marker, 1)[1]
+
+    # Check whether chart is available
+    if "No chart currently available" in question_text:
+
+        print("\nQuestion 2 is visible, but the chart is unavailable.")
+        print("The agent should continue monitoring.")
+        return
+
+    # Collect chart information
+    chart_data = {
+        "tables": data.get("tables", []),
+        "images": data.get("images", []),
+        "svgs": data.get("svgs", []),
+        "canvases": data.get("canvases", [])
+    }
+
     prompt = f"""
 You are a data science assistant.
 
-Analyse this assessment page.
+Analyse ONLY Question 2: The chart without a CSV.
 
-PAGE TITLE:
-{data.get('title')}
+QUESTION TEXT:
+{question_text[:5000]}
 
-PAGE TEXT:
-{data.get('body_text', '')[:10000]}
+CHART INFORMATION:
+{json.dumps(chart_data, ensure_ascii=False)[:5000]}
 
-HEADINGS:
-{data.get('headings')}
+Your tasks:
 
-TABLES:
-{json.dumps(data.get('tables'), ensure_ascii=False)}
+1. Identify the exact question.
+2. Identify what information the chart provides.
+3. Identify the data needed to solve it.
+4. Explain the mathematical or statistical approach.
+5. Suggest Python code for calculations.
+6. Identify any missing information.
 
-IMAGES:
-{json.dumps(data.get('images'), ensure_ascii=False)}
-
-SVG:
-{json.dumps(data.get('svgs'), ensure_ascii=False)}
-
-CANVAS:
-{json.dumps(data.get('canvases'), ensure_ascii=False)}
-
-Tasks:
-1. Identify the actual question.
-2. Explain its requirements.
-3. Identify available data.
-4. Suggest a solution approach.
-5. Identify missing information.
-
-Never invent missing values.
-If no chart is available, say so.
+IMPORTANT:
+- Do not analyse Question 1.
+- Never invent chart values.
+- Never assume missing data.
+- If the chart is not captured, explain what needs to be extracted.
+- Do not claim that the question is solved without sufficient data.
 """
 
-    print("\nSending question to local AI...\n")
+    print("\nSending Question 2 to local AI...\n")
 
     answer = ask_ai(prompt)
 
